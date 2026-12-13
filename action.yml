@@ -1,5 +1,5 @@
 name: 'tabcheck — Keyboard & Focus Accessibility Auditor'
-description: 'Audit live webpages for real-world keyboard accessibility failures (traps, invisible focus, focus order, skip links, unreachable clickables, missing names) and generate a visual Focus Map PNG.'
+description: 'Audit webpages for keyboard accessibility failures (traps, focus rings, order, names) and generate a Focus Map PNG.'
 branding:
   icon: 'check-circle'
   color: 'green'
