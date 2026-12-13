@@ -1,0 +1,214 @@
+name: 'tabcheck — Keyboard & Focus Accessibility Auditor'
+description: 'Audit live webpages for real-world keyboard accessibility failures (traps, invisible focus, focus order, skip links, unreachable clickables, missing names) and generate a visual Focus Map PNG.'
+branding:
+  icon: 'check-circle'
+  color: 'green'
+
+inputs:
+  url:
+    description: 'Target URL or local HTML file path to audit'
+    required: true
+  fail-on:
+    description: 'Failure threshold that triggers a non-zero exit code (error, warning, or none)'
+    required: false
+    default: 'error'
+  max-steps:
+    description: 'Maximum number of Tab stops to walk before stopping'
+    required: false
+    default: '100'
+  viewport:
+    description: 'Browser viewport size in WxH format (e.g. 1280x800)'
+    required: false
+    default: '1280x800'
+  out-dir:
+    description: 'Output directory for focus-map.png, report.json, and report.md'
+    required: false
+    default: 'tabcheck-report'
+  comment-on-pr:
+    description: 'Post or update a sticky pull request comment with report.md'
+    required: false
+    default: 'true'
+  upload-artifact:
+    description: 'Upload focus-map.png, report.json, and report.md as a workflow artifact'
+    required: false
+    default: 'true'
+  artifact-name:
+    description: 'Name of the uploaded workflow artifact'
+    required: false
+    default: 'tabcheck-report'
+  node-version:
+    description: 'Node.js version to use'
+    required: false
+    default: '20'
+  github-token:
+    description: 'GitHub token used to post or update pull request comments'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  exit-code:
+    description: 'Exit code returned by tabcheck (0 for pass, 1 for fail)'
+    value: ${{ steps.audit.outputs.exit-code }}
+  errors:
+    description: 'Number of blocking error-level accessibility issues detected'
+    value: ${{ steps.audit.outputs.errors }}
+  warnings:
+    description: 'Number of warning-level accessibility issues detected'
+    value: ${{ steps.audit.outputs.warnings }}
+  report-json:
+    description: 'Path to the generated report.json file'
+    value: ${{ steps.audit.outputs.report-json }}
+  report-md:
+    description: 'Path to the generated report.md file'
+    value: ${{ steps.audit.outputs.report-md }}
+  focus-map:
+    description: 'Path to the generated focus-map.png image'
+    value: ${{ steps.audit.outputs.focus-map }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+
+    - name: Install tabcheck dependencies and build
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci && npm run build
+
+    - name: Install Playwright Chromium
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npx playwright install --with-deps chromium
+
+    - name: Run tabcheck keyboard accessibility audit
+      id: audit
+      shell: bash
+      env:
+        TABCHECK_ACTION_PATH: ${{ github.action_path }}
+        TABCHECK_URL: ${{ inputs.url }}
+        TABCHECK_FAIL_ON: ${{ inputs.fail-on }}
+        TABCHECK_MAX_STEPS: ${{ inputs.max-steps }}
+        TABCHECK_VIEWPORT: ${{ inputs.viewport }}
+        TABCHECK_OUT_DIR: ${{ inputs.out-dir }}
+      run: |
+        set +e
+        node "${TABCHECK_ACTION_PATH}/dist/cli.js" "${TABCHECK_URL}" \
+          --out "${TABCHECK_OUT_DIR}" \
+          --max-steps "${TABCHECK_MAX_STEPS}" \
+          --viewport "${TABCHECK_VIEWPORT}" \
+          --fail-on "${TABCHECK_FAIL_ON}"
+        AUDIT_EXIT_CODE=$?
+        set -e
+
+        REPORT_JSON="${TABCHECK_OUT_DIR}/report.json"
+        REPORT_MD="${TABCHECK_OUT_DIR}/report.md"
+        FOCUS_MAP="${TABCHECK_OUT_DIR}/focus-map.png"
+
+        COUNTS=$(node -e '
+          const fs = require("node:fs");
+          const p = process.argv[1];
+          try {
+            const data = JSON.parse(fs.readFileSync(p, "utf8"));
+            const errors = data?.summary?.errors ?? 0;
+            const warnings = data?.summary?.warnings ?? 0;
+            console.log(`${errors} ${warnings}`);
+          } catch {
+            console.log("0 0");
+          }
+        ' "${REPORT_JSON}")
+
+        ERRORS="${COUNTS%% *}"
+        WARNINGS="${COUNTS#* }"
+
+        {
+          echo "exit-code=${AUDIT_EXIT_CODE}"
+          echo "errors=${ERRORS}"
+          echo "warnings=${WARNINGS}"
+          echo "report-json=${REPORT_JSON}"
+          echo "report-md=${REPORT_MD}"
+          echo "focus-map=${FOCUS_MAP}"
+        } >> "${GITHUB_OUTPUT}"
+
+    - name: Upload tabcheck report artifact
+      if: always() && inputs.upload-artifact == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ inputs.out-dir }}
+        if-no-files-found: warn
+
+    - name: Post or update sticky PR comment
+      if: always() && inputs.comment-on-pr == 'true' && github.event_name == 'pull_request'
+      uses: actions/github-script@v7
+      env:
+        TABCHECK_REPORT_MD: ${{ steps.audit.outputs.report-md }}
+        TABCHECK_ARTIFACT_NAME: ${{ inputs.artifact-name }}
+      with:
+        github-token: ${{ inputs.github-token }}
+        script: |
+          const fs = require('node:fs');
+          const marker = '<!-- tabcheck-report -->';
+          const reportPath = process.env.TABCHECK_REPORT_MD;
+          const artifactName = process.env.TABCHECK_ARTIFACT_NAME || 'tabcheck-report';
+
+          if (!reportPath || !fs.existsSync(reportPath)) {
+            core.warning(`tabcheck: report.md not found at "${reportPath}"; skipping PR comment.`);
+            return;
+          }
+
+          const reportMd = fs.readFileSync(reportPath, 'utf8').trim();
+          const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+          const body = [
+            marker,
+            reportMd,
+            '',
+            `📎 Download the annotated \`focus-map.png\` from the **\`${artifactName}\`** artifact in [this workflow run](${runUrl}).`,
+          ].join('\n');
+
+          try {
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+
+            const existing = comments.find(
+              (comment) => typeof comment.body === 'string' && comment.body.includes(marker),
+            );
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+              core.info(`Updated existing tabcheck PR comment #${existing.id}.`);
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+              core.info('Created new tabcheck PR comment.');
+            }
+          } catch (error) {
+            const msg = error instanceof Error ? error.message : String(error);
+            core.warning(
+              `tabcheck could not post/update the PR comment (${msg}). Ensure your workflow grants "pull-requests: write" permission.`,
+            );
+          }
+
+    - name: Enforce audit exit code
+      if: steps.audit.outputs.exit-code != '0'
+      shell: bash
+      env:
+        AUDIT_EXIT_CODE: ${{ steps.audit.outputs.exit-code }}
+      run: |
+        echo "::error::tabcheck audit failed with exit code ${AUDIT_EXIT_CODE}."
+        exit "${AUDIT_EXIT_CODE}"

@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Acme Cloud — Broken Keyboard Accessibility Fixture</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #0f172a;
+      background: #f8fafc;
+      line-height: 1.5;
+    }
+
+    /* Clean default focus ring for normal elements */
+    a:focus-visible,
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #2563eb;
+      outline-offset: 2px;
+    }
+
+    .topbar {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      padding: 14px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .skip-link {
+      font-size: 12px;
+      font-weight: 600;
+      color: #1d4ed8;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 6px 12px;
+      border-radius: 6px;
+      text-decoration: none;
+    }
+    .brand {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    nav {
+      display: flex;
+      gap: 20px;
+    }
+    nav a {
+      color: #334155;
+      text-decoration: none;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 6px;
+    }
+    nav a:hover {
+      background: #f1f5f9;
+    }
+
+    main {
+      max-width: 1040px;
+      margin: 32px auto;
+      padding: 0 24px;
+    }
+
+    .hero {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 36px;
+      margin-bottom: 28px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 30px;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0 0 24px;
+      color: #475569;
+      max-width: 640px;
+    }
+    .hero-actions {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    /* INTENTIONAL BUG #2: Invisible focus indicator (WCAG 2.4.7) */
+    .btn-no-focus {
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      padding: 12px 22px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none !important;
+      box-shadow: none !important;
+    }
+    .btn-no-focus:focus,
+    .btn-no-focus:focus-visible {
+      outline: none !important;
+      box-shadow: none !important;
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      display: inline-block;
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      padding: 11px 20px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 32px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 24px;
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+    .card p {
+      margin: 0 0 16px;
+      font-size: 14px;
+      color: #475569;
+    }
+
+    /* INTENTIONAL BUG #5: Unreachable clickable div without tabindex (WCAG 2.1.1) */
+    .fake-div-button {
+      display: inline-block;
+      background: #7c3aed;
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .scroll-panel-card {
+      margin-bottom: 24px;
+    }
+    .scroll-box {
+      max-height: 96px;
+      overflow-y: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px 16px;
+      background: #f8fafc;
+    }
+    .scroll-filler {
+      height: 140px;
+      display: flex;
+      align-items: flex-start;
+      color: #64748b;
+      font-size: 13px;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 8px 0;
+    }
+    .range-no-focus {
+      width: 220px;
+      outline: none !important;
+      box-shadow: none !important;
+      accent-color: #2563eb;
+    }
+    .range-no-focus:focus,
+    .range-no-focus:focus-visible {
+      outline: none !important;
+      box-shadow: none !important;
+    }
+
+    /* INTENTIONAL BUG #1: JS Keyboard Trap widget (WCAG 2.1.2) */
+    .trap-widget {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .trap-widget input {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .trap-widget button {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .spacer-banner {
+      background: #f1f5f9;
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 36px 28px;
+      margin-bottom: 32px;
+      color: #475569;
+    }
+
+    footer {
+      background: #ffffff;
+      border-top: 1px solid #e2e8f0;
+      padding: 28px 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .footer-links {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+    .footer-links a {
+      color: #334155;
+      text-decoration: none;
+      font-size: 14px;
+      padding: 6px 10px;
+      border-radius: 6px;
+    }
+    .promo-link {
+      background: #fef3c7;
+      color: #92400e !important;
+      border: 1px solid #fcd34d;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <!-- INTENTIONAL BUG #4: Broken skip link pointing to a nonexistent target -->
+      <a id="broken-skip-link" class="skip-link" href="#nonexistent-main">Skip to main content</a>
+      <span class="brand">Acme Cloud</span>
+    </div>
+    <nav aria-label="Primary Navigation">
+      <a id="nav-home" href="#home">Home</a>
+      <a id="nav-pricing" href="#pricing">Pricing</a>
+      <a id="nav-docs" href="#docs">Docs</a>
+    </nav>
+  </header>
+
+  <main id="main-region">
+    <section class="hero">
+      <h1>Deploy faster with zero-config previews</h1>
+      <p>
+        This fixture intentionally embeds five real-world keyboard accessibility bugs so
+        tabcheck can verify end-to-end detection and Focus Map rendering.
+      </p>
+      <div class="hero-actions">
+        <!-- INTENTIONAL BUG #2: outline: none with no focus replacement -->
+        <button id="invisible-focus-btn" type="button" class="btn-no-focus">
+          Start Free Trial
+        </button>
+        <a id="learn-more-link" class="btn-secondary" href="#details">Learn More</a>
+      </div>
+    </section>
+
+    <section class="card scroll-panel-card">
+      <h2>Scrollable Inspector Controls</h2>
+      <div class="scroll-box">
+        <div class="scroll-filler">Scroll down to reveal depth controls…</div>
+        <div class="slider-row">
+          <span>Back / Front (Z)</span>
+          <!-- INTENTIONAL BUG #6: Scrolled into view on Tab + outline: none + missing accessible name -->
+          <input
+            id="scrolled-unlabeled-slider"
+            type="range"
+            min="0"
+            max="100"
+            value="50"
+            class="range-no-focus"
+          />
+        </div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Quick Filter Widget (Keyboard Trap)</h2>
+        <p>Entering this widget traps Tab and Shift+Tab inside two controls and ignores Escape.</p>
+        <!-- INTENTIONAL BUG #1: JS Keyboard Trap -->
+        <div id="trap-widget" class="trap-widget">
+          <input id="trap-input" type="text" aria-label="Filter projects" placeholder="Filter projects..." />
+          <button id="trap-apply-btn" type="button">Apply</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Analytics Export</h2>
+        <p>This clickable control uses a raw div with role="button" and no tabindex.</p>
+        <!-- INTENTIONAL BUG #5: Unreachable clickable element -->
+        <div
+          id="unreachable-export-btn"
+          role="button"
+          class="fake-div-button"
+          onclick="this.dataset.clicked = 'true'"
+        >
+          Export CSV Report
+        </div>
+      </section>
+    </div>
+
+    <section class="spacer-banner" aria-label="Enterprise overview">
+      <h2>Enterprise Reliability</h2>
+      <p>
+        Dedicated infrastructure, audit logs, and automated keyboard accessibility gates
+        for every pull request.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    <span>© 2026 Acme Cloud, Inc.</span>
+    <div class="footer-links">
+      <!-- INTENTIONAL BUG #3: Positive tabindex="5" pulls focus to footer first, then jumps >500px up -->
+      <a id="promo-tabindex-link" class="promo-link" href="#promo" tabindex="5">
+        Upgrade Plan (tabindex=5)
+      </a>
+      <a id="footer-privacy" href="#privacy">Privacy</a>
+      <a id="footer-terms" href="#terms">Terms</a>
+    </div>
+  </footer>
+
+  <script>
+    // Intentional JS keyboard trap inside #trap-widget (traps Tab & Shift+Tab, ignores Escape)
+    const trapWidget = document.getElementById('trap-widget');
+    const trapInput = document.getElementById('trap-input');
+    const trapApply = document.getElementById('trap-apply-btn');
+
+    trapWidget.addEventListener('keydown', (event) => {
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        if (document.activeElement === trapInput) {
+          trapApply.focus();
+        } else {
+          trapInput.focus();
+        }
+      }
+    });
+  </script>
+</body>
+</html>

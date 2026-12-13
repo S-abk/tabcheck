@@ -1,0 +1,9 @@
+node_modules/
+dist/
+tabcheck-report/
+lumistudio-audit/
+*-audit/
+coverage/
+*.tgz
+*.log
+.DS_Store

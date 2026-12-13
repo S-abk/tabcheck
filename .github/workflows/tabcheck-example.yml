@@ -1,0 +1,44 @@
+name: Keyboard Accessibility Audit (tabcheck)
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Target URL to audit'
+        required: false
+        default: 'https://example.com'
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  tabcheck:
+    name: Run tabcheck Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Audit keyboard accessibility with tabcheck
+        id: tabcheck
+        uses: S-abk/tabcheck@v0.1.0
+        with:
+          url: ${{ github.event.inputs.url || 'https://example.com' }}
+          fail-on: 'error'
+          max-steps: '100'
+          viewport: '1280x800'
+          out-dir: 'tabcheck-report'
+          comment-on-pr: 'true'
+          upload-artifact: 'true'
+          artifact-name: 'tabcheck-report'
+
+      - name: Print audit summary
+        if: always()
+        run: |
+          echo "Exit code: ${{ steps.tabcheck.outputs.exit-code }}"
+          echo "Errors: ${{ steps.tabcheck.outputs.errors }}"
+          echo "Warnings: ${{ steps.tabcheck.outputs.warnings }}"
+          echo "Focus Map: ${{ steps.tabcheck.outputs.focus-map }}"
