@@ -13,7 +13,7 @@ import { isCookieBannerStop } from './walker.js';
 export const UPWARD_JUMP_THRESHOLD_PX = 350;
 export const MIN_CHANGED_PIXELS = 12;
 export const MIN_CHANGE_RATIO = 0.004;
-export const TABCHECK_VERSION = '0.1.0';
+export const TABCHECK_VERSION = '0.1.1';
 
 function parsePx(value: string): number {
   const n = Number.parseFloat(value);

@@ -24,7 +24,7 @@ jobs:
 
       - name: Audit keyboard accessibility with tabcheck
         id: tabcheck
-        uses: S-abk/tabcheck@v0.1.0
+        uses: S-abk/tabcheck@v0.1.1
         with:
           url: ${{ github.event.inputs.url || 'https://example.com' }}
           fail-on: 'error'

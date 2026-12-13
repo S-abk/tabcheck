@@ -28,9 +28,16 @@ npx playwright install chromium
 Run `tabcheck` against any live URL or local HTML file:
 
 ```bash
+npx @s-abk/tabcheck https://example.com
+npx @s-abk/tabcheck https://example.com --out ./tabcheck-report --fail-on error
+npx @s-abk/tabcheck ./dist/index.html --viewport 1440x900 --fail-on warning
+```
+
+Or install it as a dev dependency in your project:
+
+```bash
+npm install -D @s-abk/tabcheck
 npx tabcheck https://example.com
-npx tabcheck https://example.com --out ./tabcheck-report --fail-on error
-npx tabcheck ./dist/index.html --viewport 1440x900 --fail-on warning
 ```
 
 ### CLI Options
@@ -48,7 +55,7 @@ npx tabcheck ./dist/index.html --viewport 1440x900 --fail-on warning
 ### Programmatic API
 
 ```ts
-import { runAudit } from 'tabcheck';
+import { runAudit } from '@s-abk/tabcheck';
 
 const { report, outputFiles } = await runAudit({
   target: 'https://example.com',
@@ -66,7 +73,7 @@ console.log(report.summary, outputFiles);
 
 ## GitHub Action
 
-Drop `S-abk/tabcheck@v0.1.0` into any PR workflow to audit preview URLs, upload `focus-map.png` / `report.json` / `report.md` as workflow artifacts, and post or update a single **sticky PR comment** (`<!-- tabcheck-report -->`) with a direct link to download the Focus Map.
+Drop `S-abk/tabcheck@v0.1.1` into any PR workflow to audit preview URLs, upload `focus-map.png` / `report.json` / `report.md` as workflow artifacts, and post or update a single **sticky PR comment** (`<!-- tabcheck-report -->`) with a direct link to download the Focus Map.
 
 Grant `pull-requests: write` so the action can post comments (if omitted, `tabcheck` logs a warning without crashing the job):
 
@@ -89,7 +96,7 @@ jobs:
 
       - name: Run tabcheck
         id: a11y
-        uses: S-abk/tabcheck@v0.1.0
+        uses: S-abk/tabcheck@v0.1.1
         with:
           url: https://your-preview-url.example.com
           fail-on: error
