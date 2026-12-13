@@ -1,5 +1,5 @@
 {
-  "name": "@s-abk/tabcheck",
+  "name": "@sao-abk/tabcheck",
   "version": "0.1.1",
   "description": "Audit live webpages for real-world keyboard accessibility failures and generate a visual annotated Focus Map PNG.",
   "type": "module",

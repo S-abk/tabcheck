@@ -28,15 +28,15 @@ npx playwright install chromium
 Run `tabcheck` against any live URL or local HTML file:
 
 ```bash
-npx @s-abk/tabcheck https://example.com
-npx @s-abk/tabcheck https://example.com --out ./tabcheck-report --fail-on error
-npx @s-abk/tabcheck ./dist/index.html --viewport 1440x900 --fail-on warning
+npx @sao-abk/tabcheck https://example.com
+npx @sao-abk/tabcheck https://example.com --out ./tabcheck-report --fail-on error
+npx @sao-abk/tabcheck ./dist/index.html --viewport 1440x900 --fail-on warning
 ```
 
 Or install it as a dev dependency in your project:
 
 ```bash
-npm install -D @s-abk/tabcheck
+npm install -D @sao-abk/tabcheck
 npx tabcheck https://example.com
 ```
 
@@ -55,7 +55,7 @@ npx tabcheck https://example.com
 ### Programmatic API
 
 ```ts
-import { runAudit } from '@s-abk/tabcheck';
+import { runAudit } from '@sao-abk/tabcheck';
 
 const { report, outputFiles } = await runAudit({
   target: 'https://example.com',
